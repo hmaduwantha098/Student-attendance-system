@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'about_screen.dart';
+import 'app_navigation_shell.dart';
 import 'account_store.dart';
 import 'attendance_screen.dart';
 import 'attendance_store.dart';
@@ -30,6 +31,10 @@ Future<void> main() async {
 
 class StudentAttendanceApp extends StatelessWidget {
   const StudentAttendanceApp({super.key});
+
+  Widget _withNavigation(String route, Widget child) {
+    return AppNavigationShell(currentRoute: route, child: child);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,22 +76,44 @@ class StudentAttendanceApp extends StatelessWidget {
             if (AppAuth.isAuthenticated) {
               return MaterialPageRoute(
                 settings: const RouteSettings(name: '/home'),
-                builder: (_) => const HomePage(),
+                builder: (_) => _withNavigation(
+                  '/home',
+                  const HomePage(hideDesktopLinks: true),
+                ),
               );
             }
             return MaterialPageRoute(builder: (_) => const LoginScreen());
           case '/home':
-            return MaterialPageRoute(builder: (_) => const HomePage());
+            return MaterialPageRoute(
+              builder: (_) => _withNavigation(
+                '/home',
+                const HomePage(hideDesktopLinks: true),
+              ),
+            );
           case '/features':
-            return MaterialPageRoute(builder: (_) => const FeaturesScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/features', const FeaturesScreen()),
+            );
           case '/about':
-            return MaterialPageRoute(builder: (_) => const AboutScreen());
+            return MaterialPageRoute(
+              builder: (_) => _withNavigation('/about', const AboutScreen()),
+            );
           case '/contact':
-            return MaterialPageRoute(builder: (_) => const ContactScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/contact', const ContactScreen()),
+            );
           case '/dashboard':
-            return MaterialPageRoute(builder: (_) => const DashboardScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/dashboard', const DashboardScreen()),
+            );
           case '/students':
-            return MaterialPageRoute(builder: (_) => const StudentsScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/students', const StudentsScreen()),
+            );
           case '/attendance':
             final arguments = settings.arguments;
             final institutionType =
@@ -115,26 +142,42 @@ class StudentAttendanceApp extends StatelessWidget {
                 ? arguments['schoolStream'] as String
                 : '';
             return MaterialPageRoute(
-              builder: (_) => AttendanceScreen(
-                initialInstitutionType: institutionType,
-                initialGroup: groupName,
-                initialUniversityName: universityName,
-                initialFacultyName: facultyName,
-                initialSubjectName: subjectName,
-                initialSchoolStream: schoolStream,
+              builder: (_) => _withNavigation(
+                '/attendance',
+                AttendanceScreen(
+                  initialInstitutionType: institutionType,
+                  initialGroup: groupName,
+                  initialUniversityName: universityName,
+                  initialFacultyName: facultyName,
+                  initialSubjectName: subjectName,
+                  initialSchoolStream: schoolStream,
+                ),
               ),
             );
           case '/reports':
-            return MaterialPageRoute(builder: (_) => const ReportsScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/reports', const ReportsScreen()),
+            );
           case '/categories':
-            return MaterialPageRoute(builder: (_) => const CategoriesScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/categories', const CategoriesScreen()),
+            );
           case '/profile':
-            return MaterialPageRoute(builder: (_) => const ProfileScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/profile', const ProfileScreen()),
+            );
           case '/settings':
-            return MaterialPageRoute(builder: (_) => const SettingsScreen());
+            return MaterialPageRoute(
+              builder: (_) =>
+                  _withNavigation('/settings', const SettingsScreen()),
+            );
           case '/universities':
             return MaterialPageRoute(
-              builder: (_) => const UniversitiesScreen(),
+              builder: (_) =>
+                  _withNavigation('/universities', const UniversitiesScreen()),
             );
           default:
             return MaterialPageRoute(builder: (_) => const LoginScreen());
@@ -146,7 +189,9 @@ class StudentAttendanceApp extends StatelessWidget {
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.hideDesktopLinks = false});
+
+  final bool hideDesktopLinks;
 
   static const Color primaryBlue = Color(0xFF2563EB);
   static const Color darkBlue = Color(0xFF1E3A8A);
@@ -156,6 +201,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: const AppNavigationDrawer(currentRoute: '/home'),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -164,7 +210,11 @@ class HomePage extends StatelessWidget {
             return SingleChildScrollView(
               child: Column(
                 children: [
-                  _buildNavbar(context, isCompact),
+                  _buildNavbar(
+                    context,
+                    isCompact,
+                    hideDesktopLinks: hideDesktopLinks,
+                  ),
                   _buildHeroSection(context, isCompact),
                   _buildFeaturesSection(context, isCompact),
                   _buildStatsSection(),
@@ -178,13 +228,17 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildNavbar(BuildContext context, bool isCompact) {
+  Widget _buildNavbar(
+    BuildContext context,
+    bool isCompact, {
+    required bool hideDesktopLinks,
+  }) {
     final logo = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          height: 43,
-          width: 43,
+          height: 40,
+          width: 40,
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [primaryBlue, darkBlue]),
             borderRadius: BorderRadius.circular(12),
@@ -192,130 +246,91 @@ class HomePage extends StatelessWidget {
           child: const Icon(
             Icons.school_rounded,
             color: Colors.white,
-            size: 24,
+            size: 22,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Text(
           'Attendify',
           style: GoogleFonts.inter(
-            fontSize: 21,
+            fontSize: 19,
             fontWeight: FontWeight.w800,
-            color: textDark,
+            color: isCompact ? Colors.white : textDark,
           ),
         ),
       ],
     );
-
-    final actionButtons = Row(
+    final links = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (AppAuth.isAuthenticated)
-          OutlinedButton.icon(
-            onPressed: () => _logOut(context),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: primaryBlue,
-              side: const BorderSide(color: primaryBlue),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            icon: const Icon(Icons.logout_rounded, size: 18),
-            label: Text(
-              'Log out',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-            ),
-          )
-        else
-          OutlinedButton(
-            onPressed: () => Navigator.pushNamed(context, '/login'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: primaryBlue,
-              side: const BorderSide(color: primaryBlue),
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: Text(
-              'Login',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-            ),
-          ),
+        _navLink(context, 'Home', '/home'),
+        _navLink(context, 'Features', '/features'),
+        _navLink(context, 'About', '/about'),
+        _navLink(context, 'Contact', '/contact'),
       ],
     );
-
-    final navButtons = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _navItem(context, 'Home', true, '/home'),
-        _navItem(context, 'Features', false, '/features'),
-        _navItem(context, 'About', false, '/about'),
-        _navItem(context, 'Contact', false, '/contact'),
-      ],
+    final logOut = OutlinedButton.icon(
+      onPressed: () {
+        AppAuth.signOut();
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/login', (route) => false);
+      },
+      icon: const Icon(Icons.logout_rounded, size: 17),
+      label: const Text('Log out'),
     );
 
     return Container(
+      key: isCompact ? const ValueKey('home-navigation-bar') : null,
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 16 : 55,
-        vertical: isCompact ? 12 : 0,
+        horizontal: isCompact ? 16 : 36,
+        vertical: 12,
       ),
-      height: isCompact ? null : 78,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(
+        color: isCompact ? primaryBlue : Colors.white,
+        border: isCompact
+            ? null
+            : const Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
       ),
       child: isCompact
-          ? SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  logo,
-                  const SizedBox(width: 12),
-                  navButtons,
-                  const SizedBox(width: 12),
-                  actionButtons,
-                ],
-              ),
+          ? Row(
+              children: [
+                Builder(
+                  builder: (menuContext) => IconButton(
+                    tooltip: 'Open navigation menu',
+                    onPressed: () => Scaffold.of(menuContext).openDrawer(),
+                    icon: const Icon(Icons.menu_rounded, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                logo,
+              ],
             )
           : Row(
               children: [
                 logo,
                 const Spacer(),
-                navButtons,
-                const SizedBox(width: 30),
-                actionButtons,
+                if (!hideDesktopLinks) ...[
+                  links,
+                  const SizedBox(width: 20),
+                  logOut,
+                ],
               ],
             ),
     );
   }
 
-  Widget _navItem(
-    BuildContext context,
-    String title,
-    bool active,
-    String routeName,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: TextButton(
-        onPressed: active
-            ? null
-            : () => Navigator.pushNamed(context, routeName),
-        style: TextButton.styleFrom(
-          foregroundColor: active ? primaryBlue : textGrey,
-          padding: EdgeInsets.zero,
-        ),
-        child: Text(
-          title,
-          style: GoogleFonts.inter(
-            fontSize: 14,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? primaryBlue : textGrey,
-          ),
-        ),
+  Widget _navLink(BuildContext context, String label, String route) {
+    return TextButton(
+      onPressed: () => Navigator.pushNamed(context, route),
+      style: TextButton.styleFrom(
+        foregroundColor: textGrey,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -717,21 +732,27 @@ class HomePage extends StatelessWidget {
               child: Icon(icon, size: 16, color: color),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.inter(fontSize: 9, color: textGrey),
-                ),
-                Text(
-                  value,
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(fontSize: 9, color: textGrey),
                   ),
-                ),
-              ],
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -956,11 +977,6 @@ class HomePage extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  void _logOut(BuildContext context) {
-    AppAuth.signOut();
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
   }
 
   Widget _buildFooter() {
