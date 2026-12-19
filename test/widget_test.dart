@@ -10,6 +10,20 @@ import 'package:student_attendance_system/reports_screen.dart';
 import 'package:student_attendance_system/school_subject_catalog.dart';
 import 'package:student_attendance_system/university_catalog.dart';
 
+Future<void> _openNavigationItem(WidgetTester tester, String label) async {
+  final hamburger = find.byTooltip('Open navigation menu');
+  if (hamburger.evaluate().isNotEmpty) {
+    await tester.tap(hamburger);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('app-menu-${label.toLowerCase()}')));
+  } else {
+    final link = find.text(label).first;
+    await tester.ensureVisible(link);
+    await tester.tap(link);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('school subject attendance displays its assigned teacher', (
     tester,
@@ -691,11 +705,7 @@ void main() {
     await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
 
-    final featuresLink = find.text('Features');
-    await tester.ensureVisible(featuresLink);
-    await tester.pumpAndSettle();
-    await tester.tap(featuresLink);
-    await tester.pumpAndSettle();
+    await _openNavigationItem(tester, 'Features');
     expect(find.text('Everything you need to stay on track'), findsOneWidget);
 
     final studentFeature = find.text('Student management');
@@ -734,8 +744,7 @@ void main() {
     await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Contact'));
-    await tester.pumpAndSettle();
+    await _openNavigationItem(tester, 'Contact');
     expect(find.text("Let's talk"), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('contact-submit')));
@@ -1429,8 +1438,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'secure123');
     await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Features'));
-    await tester.pumpAndSettle();
+    await _openNavigationItem(tester, 'Features');
     await tester.tap(find.text('Saved categories'));
     await tester.pumpAndSettle();
 
@@ -1502,11 +1510,7 @@ void main() {
     await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
 
-    final aboutLink = find.text('About');
-    await tester.ensureVisible(aboutLink);
-    await tester.pumpAndSettle();
-    await tester.tap(aboutLink);
-    await tester.pumpAndSettle();
+    await _openNavigationItem(tester, 'About');
 
     expect(find.text('About Attendify'), findsOneWidget);
     expect(find.text('Live workspace stats'), findsOneWidget);
@@ -1682,8 +1686,7 @@ void main() {
       await tester.tap(find.text('Log In'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Features'));
-      await tester.pumpAndSettle();
+      await _openNavigationItem(tester, 'Features');
       await tester.tap(find.text('University directory'));
       await tester.pumpAndSettle();
 
@@ -1742,12 +1745,17 @@ void main() {
     await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Features'));
-    await tester.pumpAndSettle();
+    await _openNavigationItem(tester, 'Features');
     await tester.tap(find.text('Account settings'));
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-menu-settings')), findsNothing);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('app-menu-settings')), findsOneWidget);
+    await tester.tap(find.byTooltip('Close navigation menu'));
+    await tester.pumpAndSettle();
     expect(find.text('Create profile'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('settings-profile-open')));
